@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="智慧房間">
+<meta name="description" content="智慧房間控制台：虛擬 ESP32、Arduino、樹莓派感測器＋自動化規則">
+<title>智慧房間控制台</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="主選單">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><b>智慧房間</b><small>控制台</small></div></div>
+    <nav class="side-nav" id="sideNav"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div class="top-left">
+        <h1 id="pageTitle">我的房間</h1>
+        <div class="subline" id="subline"></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" id="btnEnv" aria-label="模擬環境"><span class="ic-wrap" id="envIcon"></span><span class="lbl">模擬環境</span></button>
+      </div>
+    </header>
+    <div id="demoBar" class="demo-bar" hidden></div>
+    <section class="view" id="view-home"></section>
+    <section class="view" id="view-auto" hidden></section>
+    <section class="view" id="view-history" hidden></section>
+    <section class="view" id="view-alerts" hidden></section>
+    <section class="view" id="view-devices" hidden></section>
+    <footer class="foot-note">虛擬裝置與資料都在這支手機／電腦的瀏覽器裡執行，不會上傳。</footer>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="分頁"></nav>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden>
+  <div class="sheet-grip"></div>
+  <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="icon-btn" id="sheetClose" aria-label="關閉"></button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript>這個 App 需要開啟 JavaScript。</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

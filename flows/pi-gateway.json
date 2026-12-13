@@ -1,0 +1,463 @@
+[
+ {
+  "id": "sr0000000000000a",
+  "type": "tab",
+  "label": "樹莓派閘道器（智慧房間）",
+  "disabled": false,
+  "info": "樹莓派 4B 當家裡的閘道器：\n- aedes：自己架 MQTT broker（書 4.4）\n- GPIO17 PIR、GPIO27 門磁（書 2.1 rpi-gpio in）\n- /dev/ttyACM0 收 Arduino 光線（書 2.6/2.9 serial in）\n- GPIO18 PWM 風扇（書 2.5）、GPIO23 蜂鳴器（書 2.1 rpi-gpio out）"
+ },
+ {
+  "id": "sraedes000000001",
+  "type": "aedes broker",
+  "z": "sr0000000000000a",
+  "x": 170,
+  "y": 60,
+  "name": "MQTT broker（aedes）",
+  "mqtt_port": 1883,
+  "mqtt_ws_bind": "port",
+  "mqtt_ws_port": "",
+  "mqtt_ws_path": "",
+  "cert": "",
+  "key": "",
+  "certname": "",
+  "keyname": "",
+  "dburl": "",
+  "usetls": false,
+  "wires": [
+   [],
+   []
+  ]
+ },
+ {
+  "id": "sr00000000broker",
+  "type": "mqtt-broker",
+  "name": "本機 broker",
+  "broker": "localhost",
+  "port": "1883",
+  "clientid": "pi-gateway",
+  "autoConnect": true,
+  "usetls": false,
+  "protocolVersion": "4",
+  "keepalive": "60",
+  "cleansession": true,
+  "birthTopic": "room/pi/status",
+  "birthQos": "1",
+  "birthRetain": "true",
+  "birthPayload": "online",
+  "birthMsg": {},
+  "closeTopic": "room/pi/status",
+  "closeQos": "1",
+  "closeRetain": "true",
+  "closePayload": "offline",
+  "closeMsg": {},
+  "willTopic": "room/pi/status",
+  "willQos": "1",
+  "willRetain": "true",
+  "willPayload": "offline",
+  "willMsg": {},
+  "userProps": "",
+  "sessionExpiry": ""
+ },
+ {
+  "id": "srpir00000000001",
+  "type": "rpi-gpio in",
+  "z": "sr0000000000000a",
+  "x": 160,
+  "y": 160,
+  "name": "PIR 人體感測（GPIO17）",
+  "pin": "11",
+  "bcm": false,
+  "intype": "down",
+  "debounce": "25",
+  "read": true,
+  "wires": [
+   [
+    "srpirfn000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srpirfn000000001",
+  "type": "function",
+  "z": "sr0000000000000a",
+  "x": 390,
+  "y": 160,
+  "name": "有人動＝1",
+  "func": "msg.payload = Number(msg.payload) ? 1 : 0;\nreturn msg;",
+  "outputs": 1,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "wires": [
+   [
+    "srpirout00000001"
+   ]
+  ]
+ },
+ {
+  "id": "srpirout00000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 600,
+  "y": 160,
+  "name": "",
+  "topic": "room/motion",
+  "qos": "1",
+  "retain": "true",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "srdoor0000000001",
+  "type": "rpi-gpio in",
+  "z": "sr0000000000000a",
+  "x": 160,
+  "y": 230,
+  "name": "門磁 磁簧開關（GPIO27，上拉）",
+  "pin": "13",
+  "bcm": false,
+  "intype": "up",
+  "debounce": "50",
+  "read": true,
+  "wires": [
+   [
+    "srdoorfn00000001"
+   ]
+  ]
+ },
+ {
+  "id": "srdoorfn00000001",
+  "type": "function",
+  "z": "sr0000000000000a",
+  "x": 400,
+  "y": 230,
+  "name": "1＝門開、0＝門關",
+  "func": "// 磁鐵靠近（門關）→ 開關導通接地 → 0；門打開 → 上拉電阻 → 1\nmsg.payload = Number(msg.payload) ? \"open\" : \"closed\";\nreturn msg;",
+  "outputs": 1,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "wires": [
+   [
+    "srdoorout0000001"
+   ]
+  ]
+ },
+ {
+  "id": "srdoorout0000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 600,
+  "y": 230,
+  "name": "",
+  "topic": "room/door",
+  "qos": "1",
+  "retain": "true",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "sr00000000serial",
+  "type": "serial-port",
+  "name": "Arduino Uno（USB）",
+  "serialport": "/dev/ttyACM0",
+  "serialbaud": "9600",
+  "databits": "8",
+  "parity": "none",
+  "stopbits": "1",
+  "waitfor": "",
+  "dtr": "none",
+  "rts": "none",
+  "cts": "none",
+  "dsr": "none",
+  "newline": "\\n",
+  "bin": "false",
+  "out": "char",
+  "addchar": "",
+  "responsetimeout": "10000"
+ },
+ {
+  "id": "srserin000000001",
+  "type": "serial in",
+  "z": "sr0000000000000a",
+  "x": 160,
+  "y": 310,
+  "name": "Arduino 光線",
+  "serial": "sr00000000serial",
+  "wires": [
+   [
+    "srluxfn000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srluxfn000000001",
+  "type": "function",
+  "z": "sr0000000000000a",
+  "x": 400,
+  "y": 310,
+  "name": "ADC 讀值 → 勒克斯",
+  "func": "// Arduino 送來「LIGHT,<0–1023>」。分壓電路：5V ─ LDR ─ A0 ─ 10kΩ ─ GND\nconst m = String(msg.payload).trim().match(/^LIGHT,(\\d+)$/);\nif (!m) return null;\nconst raw = Number(m[1]);\nconst v = Math.max(raw, 1) * 5 / 1023;            // A0 電壓\nconst r = 10000 * (5 - v) / v;                       // 光敏電阻目前的電阻值\nconst lux = 10 * Math.pow(r / 15000, -1 / 0.7);      // GL5528：10 lux 時約 15kΩ，γ≈0.7\nmsg.payload = Math.round(Math.min(lux, 5000));\nreturn [msg, { payload: raw }];",
+  "outputs": 2,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "wires": [
+   [
+    "srluxout00000001"
+   ],
+   [
+    "srrawout00000001"
+   ]
+  ]
+ },
+ {
+  "id": "srluxout00000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 620,
+  "y": 300,
+  "name": "",
+  "topic": "room/light",
+  "qos": "1",
+  "retain": "false",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "srrawout00000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 630,
+  "y": 340,
+  "name": "",
+  "topic": "room/light/raw",
+  "qos": "1",
+  "retain": "false",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "srfanin000000001",
+  "type": "mqtt in",
+  "z": "sr0000000000000a",
+  "x": 150,
+  "y": 420,
+  "name": "",
+  "topic": "room/cmd/fan",
+  "qos": "1",
+  "datatype": "auto-detect",
+  "broker": "sr00000000broker",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "wires": [
+   [
+    "srfanfn000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srfanfn000000001",
+  "type": "function",
+  "z": "sr0000000000000a",
+  "x": 360,
+  "y": 420,
+  "name": "0–100 %",
+  "func": "let d = Math.round(Number(msg.payload));\nif (isNaN(d)) return null;\nmsg.payload = Math.max(0, Math.min(100, d));\nreturn [msg, { payload: msg.payload }];",
+  "outputs": 2,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "wires": [
+   [
+    "srfanpwm00000001"
+   ],
+   [
+    "srfanst000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srfanpwm00000001",
+  "type": "rpi-gpio out",
+  "z": "sr0000000000000a",
+  "x": 590,
+  "y": 400,
+  "name": "風扇 PWM（GPIO18，經 MOSFET）",
+  "pin": "12",
+  "bcm": false,
+  "set": "",
+  "level": "0",
+  "freq": "100",
+  "out": "pwm",
+  "wires": []
+ },
+ {
+  "id": "srfanst000000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 590,
+  "y": 450,
+  "name": "",
+  "topic": "room/state/fan",
+  "qos": "1",
+  "retain": "true",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "srbzin0000000001",
+  "type": "mqtt in",
+  "z": "sr0000000000000a",
+  "x": 150,
+  "y": 520,
+  "name": "",
+  "topic": "room/cmd/buzzer",
+  "qos": "1",
+  "datatype": "auto-detect",
+  "broker": "sr00000000broker",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "wires": [
+   [
+    "srbzfn0000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srbzfn0000000001",
+  "type": "function",
+  "z": "sr0000000000000a",
+  "x": 360,
+  "y": 520,
+  "name": "1＝響、0＝停",
+  "func": "const on = (msg.payload === 1 || msg.payload === \"1\" || msg.payload === \"on\" || msg.payload === true) ? 1 : 0;\nreturn [{ payload: on }, { payload: on }];",
+  "outputs": 2,
+  "timeout": 0,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "wires": [
+   [
+    "srbzout000000001"
+   ],
+   [
+    "srbzst0000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srbzout000000001",
+  "type": "rpi-gpio out",
+  "z": "sr0000000000000a",
+  "x": 590,
+  "y": 500,
+  "name": "主動式蜂鳴器（GPIO23）",
+  "pin": "16",
+  "bcm": false,
+  "set": true,
+  "level": "0",
+  "freq": "",
+  "out": "out",
+  "wires": []
+ },
+ {
+  "id": "srbzst0000000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 590,
+  "y": 550,
+  "name": "",
+  "topic": "room/state/buzzer",
+  "qos": "1",
+  "retain": "true",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ },
+ {
+  "id": "srhb000000000001",
+  "type": "inject",
+  "z": "sr0000000000000a",
+  "x": 170,
+  "y": 620,
+  "name": "每 10 秒回報在線",
+  "props": [
+   {
+    "p": "payload"
+   }
+  ],
+  "repeat": "10",
+  "crontab": "",
+  "once": true,
+  "onceDelay": "1",
+  "topic": "",
+  "payload": "online",
+  "payloadType": "str",
+  "wires": [
+   [
+    "srhbout000000001"
+   ]
+  ]
+ },
+ {
+  "id": "srhbout000000001",
+  "type": "mqtt out",
+  "z": "sr0000000000000a",
+  "x": 420,
+  "y": 620,
+  "name": "",
+  "topic": "room/pi/status",
+  "qos": "1",
+  "retain": "true",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "sr00000000broker",
+  "wires": []
+ }
+]
