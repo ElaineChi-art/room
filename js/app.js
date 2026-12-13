@@ -98,9 +98,10 @@ function comfort() {
   if (hum !== null && hum <= 35) return { text: '乾燥', cls: 'dry' };
   return { text: '舒適', cls: 'ok' };
 }
+const feedKeep = a => !(a.kind !== 'rule' && String(a.by).startsWith('自動化'));
 function feedItem(a) {
   const ic = a.kind === 'rule' ? 'bolt' : a.kind === 'mode' ? modeIcon[hub.mode] || 'home' : a.key === 'door' ? 'door' : a.key === 'light' ? 'bulb' : a.key === 'fan' ? 'fan' : a.key === 'buzzer' ? 'speaker' : 'info';
-  const sub = a.kind === 'rule' ? `自動化 · ${esc(a.by)}` : a.by ? esc(a.by) : '感測器';
+  const sub = a.kind === 'rule' ? esc(a.by) : a.by ? esc(a.by) : '感測器';
   return `<li class="feed-item k-${a.kind}"><span class="feed-ic">${icon(ic)}</span><div><b>${esc(a.text)}</b><small>${sub}</small></div><time>${hhmm(a.t)}</time></li>`;
 }
 
@@ -117,9 +118,9 @@ function homeHtml() {
   const s = hub.sensors, on = hub.online(), c = comfort();
   const lightOn = hub.lightOn, fan = hub.fanDuty, buzz = hub.buzzerOn;
   const lp = pendingOf('light', lightOn), fp = pendingOf('fan', fan);
-  const motionTxt = s.motion ? '偵測到有人' : hub.motionSeen ? `${ago(hub.lastMotion)}有人活動` : '還沒偵測到動作';
+  const motionTxt = s.motion ? '偵測到有人' : hub.motionSeen ? `上次活動 ${ago(hub.lastMotion)}` : '還沒偵測到動作';
   const allOn = on.esp32 && on.arduino && on.pi;
-  const last = hub.store.activity.slice(0, 5);
+  const last = hub.store.activity.filter(feedKeep).slice(0, 5);
   const welcome = !prefs.welcomed ? `
     <article class="card welcome">
       <div class="welcome-ic">${icon('home')}</div>
@@ -176,7 +177,7 @@ function homeHtml() {
 // ------------------------------------------------------------------ 自動化
 function autoHtml() {
   const fired = (r) => r.lastFired ? `上次 ${hhmm(r.lastFired)}` : '還沒觸發過';
-  return `<p class="lead">規則會一直盯著感測器。「當」條件成立的那一刻，如果「而且」也都符合，就自動「做」後面的事。</p>
+  return `<p class="lead">規則會一直盯著感測器：「當」和「而且」都成立的那一刻，就自動「做」後面的事。</p>
   <div class="row end"><button class="btn primary" data-act="rule-new">${icon('plus')}新增規則</button></div>
   <ul class="rules">
   ${hub.rules.map(r => `<li class="card rule ${r.enabled ? '' : 'off'}" data-key="${r.id}">
@@ -287,7 +288,7 @@ function historyHtml() {
   if (range === 'demo' && !hasDemo) range = '24h';
   const acts = range === 'demo' ? (hub.demo || hub.lastDemo).activity : hub.live.activity;
   const [t0, t1] = domain();
-  const list = acts.filter(a => a.t >= t0 && a.t <= t1).slice(0, 40);
+  const list = acts.filter(a => a.t >= t0 && a.t <= t1 && feedKeep(a)).slice(0, 40);
   return `<div class="chips" role="tablist">${ranges.map(([k, l]) => `<button role="tab" aria-selected="${range === k}" class="chip ${range === k ? 'on' : ''}" data-act="range" data-v="${k}">${l}</button>`).join('')}</div>
   ${range === 'demo' ? `<p class="lead small">這是「模擬一天」記下來的資料（時間軸是模擬的時鐘）。</p>` : !hub.live.minute.temp.length ? `<p class="lead small">App 開著的時候才會記錄；第一次打開，資料會從現在開始累積。</p>` : ''}
   <div class="charts">
@@ -538,7 +539,7 @@ function finishDemo(completed) {
   renderAll(true);
   if (completed) {
     openSheet('這一天，自動化幫你做了 ' + fired.length + ' 件事', `
-      <ul class="feed">${fired.map(a => `<li class="feed-item k-rule"><span class="feed-ic">${icon('bolt')}</span><div><b>${esc(a.text)}</b><small>${esc(a.by)}</small></div><time>${hhmm(a.t)}</time></li>`).join('')}</ul>
+      <ul class="feed">${fired.map(feedItem).join('')}</ul>
       <div class="row"><button class="btn primary" data-act="see-demo-charts">${icon('chart')}看這一天的圖表</button><button class="btn" data-act="sheet-close">回到現在</button></div>`, 'summary');
   } else toast('info', '已停止模擬', '回到現在的房間');
 }

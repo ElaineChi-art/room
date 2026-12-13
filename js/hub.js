@@ -107,8 +107,9 @@ export class Hub {
       case 'room/light': this.sensors.light = num; this._record('light', num); break;
       case 'room/motion':
         if (num !== this.sensors.motion) this._state('motion', num);
+        if (num || this.sensors.motion) { this.lastMotion = t; }   // 動作開始與結束都算「最後有人活動」的時間
         this.sensors.motion = num;
-        if (num) { this.lastMotion = t; this.motionSeen = true; }
+        if (num) this.motionSeen = true;
         break;
       case 'room/door':
         if (payload !== this.sensors.door) {
@@ -199,7 +200,8 @@ export class Hub {
     try {
       for (const r of this.rules) {
         const rs = this.ruleState[r.id] || (this.ruleState[r.id] = { prev: false, lastFired: 0, firedDay: '' });
-        const active = r.enabled && this._triggerActive(r);
+        // 「當」與「而且」一起成立的那一刻觸發（例如：先變暗、後來才有人走動，或已經有人、後來才變暗，都會開燈）
+        const active = r.enabled && this._triggerActive(r) && (r.conds || []).every(c => this._condOk(c));
         const rising = active && !rs.prev;
         rs.prev = active;
         if (!rising) continue;
@@ -207,14 +209,16 @@ export class Hub {
           const day = new Date(this.now()).toDateString();
           if (rs.firedDay === day) continue; rs.firedDay = day;
         }
-        if (!(r.conds || []).every(c => this._condOk(c))) continue;
         this.fire(r);
       }
     } finally { this._evaluating = false; }
   }
   // 規則要做的事是否全都「已經是那樣」了（例如風扇本來就關著）→ 不必動作、也不記錄
   _wouldChange(r) {
-    return r.actions.some(a =>
+    // 有控制裝置的規則：裝置都已經是那樣了就不必再做（也不重複通知）；純通知的規則每次都通知
+    const dev = r.actions.filter(a => a.type !== 'notify');
+    if (!dev.length) return true;
+    return dev.some(a =>
       a.type === 'light' ? this.lightOn !== (a.value === 'on') :
       a.type === 'fan' ? this.fanDuty !== Number(a.value) :
       a.type === 'mode' ? this.mode !== a.value :
@@ -226,7 +230,7 @@ export class Hub {
     rs.lastFired = this.now();
     r.lastFired = this.now(); r.count = (r.count || 0) + 1;
     const by = '自動化：' + r.name;
-    this.activity('rule', 'rule', r.name, manual ? '手動執行' : describeTrigger(r.trigger), r.id);
+    this.activity('rule', 'rule', r.name, (manual ? '手動執行' : describeTrigger(r.trigger)) + ' → ' + r.actions.filter(a => a.type !== 'notify').map(describeAction).concat(r.actions.some(a => a.type === 'notify') ? ['通知'] : []).join('、'), r.id);
     for (const a of r.actions) {
       if (a.type === 'light') { if (this.lightOn !== (a.value === 'on')) this.setLight(a.value === 'on', by); }
       else if (a.type === 'fan') { if (this.fanDuty !== Number(a.value)) this.setFan(Number(a.value), by); }

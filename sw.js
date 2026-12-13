@@ -1,5 +1,5 @@
 // 離線快取：第一次打開後，沒有網路也能用（新版本上線時會自動更新）
-const VERSION = 'sr-v1';
+const VERSION = 'sr-v2';
 const FILES = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/bus.js', 'js/pi.js', 'js/arduino.js', 'js/arduino-worker.js', 'js/esp32.js', 'js/world.js', 'js/hub.js', 'js/charts.js', 'js/icons.js',
   'flows/pi-gateway.json', 'firmware/arduino_light.ino.hex', 'firmware/arduino_light.ino',

@@ -67,10 +67,11 @@ export class World {
     this.arduino.setA0(luxToVolts(this.lux));
     // PIR：有人醒著就不時有動作；HC-SR501 偵測到後輸出 3.3V 一段時間（保持時間可調）
     const now = performance.now();
-    this.pir.holdMs = demo ? 700 : 2500;
+    // 模擬一天時 1 模擬分鐘只有約 0.1 秒，所以動作要密一點、保持時間短一點，才不會被誤判成「沒人」
+    this.pir.holdMs = demo ? 300 : 2500;
     if (s.present && s.awake && now > this.pir.next) {
       this.pir.until = now + this.pir.holdMs;
-      this.pir.next = now + (demo ? rnd(500, 1600) : rnd(4000, 14000));
+      this.pir.next = now + (demo ? rnd(250, 600) : rnd(4000, 14000));
     }
     if (!s.present || !s.awake) this.pir.next = Math.max(this.pir.next, now + 500);
     this.pi.setInputVoltage(17, now < this.pir.until ? 3.3 : 0);
